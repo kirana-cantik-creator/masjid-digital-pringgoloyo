@@ -85,7 +85,7 @@
     const r = ROUTES.find(x => x.id === id) || ROUTES[0];
     clearInterval(clockTimer);
     nav.querySelectorAll('a').forEach(a => { const on = a.dataset.id === r.id; a.classList.toggle('active', on); on ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current'); });
-    $('#pageTitle').textContent = r.label; document.title = r.label + ' · Masjid Digital Pringgolo';
+    $('#pageTitle').textContent = r.label; document.title = r.label + ' · Masjid Digital Pringgoloyo';
     const pg = MDP.pages && MDP.pages[r.id]; r.id === 'beranda' ? beranda() : pg ? pg(view) : placeholder(r);
     toggleMenu(false); window.scrollTo(0,0); view.focus({preventScroll:true});
   }
