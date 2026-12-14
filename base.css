@@ -1,0 +1,15 @@
+:root{
+  --emerald-900:#033D2E; --emerald-800:#065F46; --emerald-700:#047857; --emerald-100:#D1FAE5; --emerald-50:#ECFDF5;
+  --gold:#C9A227; --gold-soft:#F6EBC4; --ink:#0F2A22; --muted:#5B7068; --line:#DCE7E1; --bg:#F6F9F7; --white:#fff;
+  --danger:#B42318; --radius:14px; --sidebar-w:264px;
+  --font-head:'Lora',Georgia,serif; --font-body:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--font-body);background:var(--bg);color:var(--ink);line-height:1.55;font-size:16px}
+h1,h2,h3{font-family:var(--font-head);line-height:1.25}
+[hidden]{display:none!important}
+a{color:inherit;text-decoration:none}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

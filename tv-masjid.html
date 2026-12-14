@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Layar TV · Masjid Digital Pringgolo</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="tv.css">
+</head>
+<body class="tvbody">
+<div class="tv">
+  <header class="top">
+    <span class="logo">&#9770;</span>
+    <div class="ident"><h1 id="name">Masjid</h1><p id="addr"></p></div>
+    <div class="ctrl"><span class="demo-badge">DATA DEMO</span><a href="index.html#/jadwal" class="tvbtn" id="back">Kembali</a><button class="tvbtn" id="fs" type="button">Layar penuh (F)</button></div>
+  </header>
+  <main class="main">
+    <section class="left">
+      <div class="date" id="date"></div><div class="hijri" id="hijri"></div>
+      <div class="clock" id="clock">--:--:--</div>
+      <div class="cdbox"><div class="cdl" id="cdl">Jadwal belum diatur</div><div class="cd" id="cd">--:--:--</div></div>
+    </section>
+    <section class="right"><div id="rows"></div><p class="src" id="src"></p></section>
+  </main>
+  <section class="kajian"><h2>Jadwal kajian dan kegiatan</h2><div id="kj" class="kj"></div></section>
+  <footer class="run"><span id="run">Belum ada pengumuman.</span></footer>
+</div>
+<script src="storage.js"></script>
+<script src="ui.js"></script>
+<script>MDP.pages = MDP.pages || {};</script>
+<script src="jadwal.js"></script>
+<script src="tv.js"></script>
+</body>
+</html>
