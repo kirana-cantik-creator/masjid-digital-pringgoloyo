@@ -11,8 +11,8 @@ MDP.storage = {
     catch (e) { return fallback; }
   },
   set(name, value){
-    try { localStorage.setItem(this.key(name), JSON.stringify(value)); return true; }
+    try { localStorage.setItem(this.key(name), JSON.stringify(value)); if (name !== 'qris_img' && MDP.sync) MDP.sync.changed(); return true; }
     catch (e) { return false; }
   },
-  remove(name){ try { localStorage.removeItem(this.key(name)); } catch (e) {} }
+  remove(name){ try { localStorage.removeItem(this.key(name)); if (name !== 'qris_img' && MDP.sync) MDP.sync.changed(); } catch (e) {} }
 };

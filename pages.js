@@ -24,14 +24,14 @@ MDP.pages = {
     MDP.ui.crud({el: view.querySelector('#dd'), key:'doa', noun:'doa', fields:[{name:'judul',label:'Judul doa',required:true},{name:'arab',label:'Teks Arab',type:'textarea',dir:'rtl'},{name:'arti',label:'Arti',type:'textarea'},{name:'sumber',label:'Sumber'}]});
   },
   pengaturan(view){
-    view.innerHTML = `<div class="card"><h3>Data demo</h3><p style="margin-bottom:12px">Semua data disimpan di peramban ini saja (LocalStorage) dan tidak aman untuk penggunaan operasional.</p><div class="row"><button class="btn" id="ex">Ekspor data demo (JSON)</button><button class="btn danger" id="rs">Hapus semua data demo</button></div></div>`;
+    view.innerHTML = `<div class="card"><h3>Data demo</h3><p style="margin-bottom:12px">Data disimpan di peramban ini (LocalStorage). Agar ada salinan di GitHub dan bisa dipakai di HP lain, atur kartu Simpan ke GitHub di bawah. Prototipe ini belum untuk data asli.</p><div class="row"><button class="btn" id="ex">Ekspor data demo (JSON)</button><button class="btn danger" id="rs">Hapus semua data demo</button></div></div>`;
     const keys = () => Object.keys(localStorage).filter(k => k.startsWith('mdp:' + MDP.masjidId + ':'));
     view.querySelector('#ex').onclick = () => {
       const out = {}; keys().forEach(k => out[k.split(':').slice(2).join(':')] = JSON.parse(localStorage.getItem(k)));
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], {type:'application/json'}));
       a.download = 'data-demo-masjid.json'; a.click(); MDP.toast('Data diekspor.');
     };
-    view.querySelector('#rs').onclick = () => MDP.ui.confirm('Hapus seluruh data demo di peramban ini?', () => { keys().forEach(k => localStorage.removeItem(k)); MDP.toast('Semua data demo dihapus.'); }, 'Ya, hapus semua');
+    view.querySelector('#rs').onclick = () => MDP.ui.confirm('Hapus seluruh data demo di peramban ini?' + (MDP.sync && MDP.sync.ready() ? ' Data di GitHub tidak ikut terhapus.' : ''), () => { keys().forEach(k => localStorage.removeItem(k)); if (MDP.sync) MDP.sync.resetState(); MDP.toast('Semua data demo dihapus.'); }, 'Ya, hapus semua');
   }
 };
 MDP.pages.tv = view => {

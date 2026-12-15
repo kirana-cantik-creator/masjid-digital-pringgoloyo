@@ -62,3 +62,7 @@ td.act{white-space:nowrap}
 .cd.has{background:var(--emerald-100);font-weight:700}.cd.now{outline:2px solid var(--gold)}
 .cd i{position:absolute;top:2px;right:4px;font-size:10px;font-style:normal;color:var(--emerald-800)}
 @media (min-width:600px){.grid.cards{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}}
+.sync-chip{font-size:12px;font-weight:600;border:1px solid var(--line);border-radius:999px;padding:4px 10px;color:var(--muted);background:#fff;white-space:nowrap;min-height:28px;display:inline-flex;align-items:center}
+.sync-chip.ok{color:#065F46;border-color:#6EE7B7;background:#ECFDF5}.sync-chip.warn{color:#6B5200;border-color:#C9A227;background:#F6EBC4}.sync-chip.bad{color:#B42318;border-color:#FDA29B;background:#FEF3F2}
+.chk{display:flex;gap:10px;align-items:center;margin-bottom:12px;font-size:15px}.chk input{width:22px;height:22px}
+@media (max-width:600px){.sync-chip .lbl{display:none}}

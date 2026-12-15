@@ -44,4 +44,5 @@
   window.addEventListener('storage', load);
   if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {});
   load(); tick(); setInterval(tick, 1000); setInterval(load, 30000);
+  if (MDP.sync && MDP.sync.ready()) { window.addEventListener('mdp-synced', () => { load(); tick(); }); MDP.sync.pull({silent:true}); setInterval(() => MDP.sync.pull({silent:true}), 60000); }
 })();

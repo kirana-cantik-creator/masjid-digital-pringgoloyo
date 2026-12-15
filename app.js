@@ -90,4 +90,5 @@
     toggleMenu(false); window.scrollTo(0,0); view.focus({preventScroll:true});
   }
   window.addEventListener('hashchange', route); route();
+  window.addEventListener('mdp-synced', () => { if (!document.querySelector('.modal-wrap')) route(); });
 })();
