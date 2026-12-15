@@ -21,12 +21,16 @@
   }
   MDP.hitungSalat = hitung;
 
-  const cfg = () => Object.assign({mode:'manual', lat:'', lng:'', tz:7, manual:{}, iqamah:{subuh:10,zuhur:10,asar:10,magrib:10,isya:10}}, MDP.storage.get('jadwal_cfg', {}));
+  const cfg = () => Object.assign({mode:'manual', lat:'', lng:'', tz:7, manual:{}, koreksi:{}, iqamah:{subuh:10,zuhur:10,asar:10,magrib:10,isya:10}}, MDP.storage.get('jadwal_cfg', {}));
+  function kor(t, c){
+    const o = {}; K.forEach(k => { const m = Number((c.koreksi || {})[k]) || 0; if (!m || !/^\d\d:\d\d$/.test(t[k])) { o[k] = t[k]; return; } const v = (((+t[k].slice(0,2))*60 + (+t[k].slice(3)) + m) % 1440 + 1440) % 1440; o[k] = pad(Math.floor(v/60)) + ':' + pad(v%60); });
+    return o;
+  }
   function hariIni(c, tgl){
     c = c || cfg(); tgl = tgl || today();
     if (c.mode === 'manual') return K.every(k => c.manual[k]) ? c.manual : null;
     const lat = parseFloat(c.lat), lng = parseFloat(c.lng); if (isNaN(lat) || isNaN(lng)) return null;
-    const p = tgl.split('-').map(Number); return hitung(p[0], p[1], p[2], lat, lng, Number(c.tz) || 7);
+    const p = tgl.split('-').map(Number); return kor(hitung(p[0], p[1], p[2], lat, lng, Number(c.tz) || 7), c);
   }
   MDP.jadwalHariIni = hariIni;
   const timesHtml = t => `<div class="times">${K.map(k => `<div class="time-box"><span>${N[k]}</span><b>${esc(t[k])}</b></div>`).join('')}</div>`;
@@ -37,7 +41,7 @@
     view.innerHTML = `<div class="note-box"><b>JADWAL DEMO.</b> Cocokkan dengan jadwal resmi (Kemenag atau kesepakatan pengurus) sebelum dipakai. Aplikasi tidak mengisi jam bawaan.</div>
       <div class="card"><h3>Sumber jadwal</h3><form id="cf"><label class="fld"><span>Cara pengisian</span><select name="mode"><option value="manual">Input manual oleh pengurus</option><option value="otomatis">Otomatis dari koordinat masjid</option></select></label>
         <div id="bm" class="grid cards" style="margin:0 0 12px">${K.map(k => `<label class="fld"><span>${N[k]}</span><input type="time" name="m_${k}" value="${esc(c.manual[k] || '')}"></label>`).join('')}</div>
-        <div id="bo"><div class="grid cards" style="margin:0 0 12px"><label class="fld"><span>Lintang (contoh -7.87)</span><input name="lat" inputmode="decimal" value="${esc(c.lat)}"></label><label class="fld"><span>Bujur (contoh 111.46)</span><input name="lng" inputmode="decimal" value="${esc(c.lng)}"></label><label class="fld"><span>Zona waktu (WIB = 7)</span><input name="tz" type="number" value="${esc(c.tz)}"></label></div><p class="note" style="margin-bottom:12px">Koordinat diambil dari Google Maps: tekan lama pada titik masjid, lalu salin dua angkanya. Isi sesuai lokasi sebenarnya.</p></div>
+        <div id="bo"><div class="grid cards" style="margin:0 0 12px"><label class="fld"><span>Lintang (contoh -7.87)</span><input name="lat" inputmode="decimal" value="${esc(c.lat)}"></label><label class="fld"><span>Bujur (contoh 111.46)</span><input name="lng" inputmode="decimal" value="${esc(c.lng)}"></label><label class="fld"><span>Zona waktu (WIB = 7)</span><input name="tz" type="number" value="${esc(c.tz)}"></label></div><p class="note" style="margin-bottom:12px">Koordinat diambil dari Google Maps: tekan lama pada titik masjid, lalu salin dua angkanya. Isi sesuai lokasi sebenarnya.</p><h3 style="font-size:16px">Koreksi menit (opsional)</h3><p class="note">Tambah atau kurangi menit agar sama dengan jadwal masjid. Contoh: 2 atau -3. Kosongkan jika tidak perlu.</p><div class="grid cards" style="margin:8px 0 12px">${K.map(k => `<label class="fld"><span>${N[k]}</span><input type="number" step="1" name="k_${k}" value="${esc((c.koreksi || {})[k] || '')}"></label>`).join('')}</div></div>
         <h3 style="font-size:16px">Jeda azan ke iqamah (menit)</h3><div class="grid cards" style="margin:8px 0 12px">${['subuh','zuhur','asar','magrib','isya'].map(k => `<label class="fld"><span>${N[k]}</span><input type="number" min="0" name="i_${k}" value="${esc(c.iqamah[k])}"></label>`).join('')}</div>
         <button class="btn">Simpan pengaturan</button></form></div>
       <div class="card" style="margin-top:14px"><h3>Jadwal hari ini <span class="demo-badge">DEMO</span></h3><div id="hi"></div></div>
@@ -57,7 +61,8 @@
     }
     f.mode.onchange = sw; view.querySelector('#bl').onchange = draw;
     f.onsubmit = e => {
-      e.preventDefault(); const d = Object.fromEntries(new FormData(f)), n = { mode:d.mode, lat:d.lat, lng:d.lng, tz:d.tz, manual:{}, iqamah:{} };
+      e.preventDefault(); const d = Object.fromEntries(new FormData(f)), n = { mode:d.mode, lat:d.lat, lng:d.lng, tz:d.tz, manual:{}, koreksi:{}, iqamah:{} };
+      K.forEach(k => { const v = parseInt(d['k_'+k], 10); n.koreksi[k] = isNaN(v) ? 0 : Math.max(-120, Math.min(120, v)); });
       K.forEach(k => { if (d['m_'+k]) n.manual[k] = d['m_'+k]; }); ['subuh','zuhur','asar','magrib','isya'].forEach(k => n.iqamah[k] = Number(d['i_'+k]) || 0);
       if (n.mode === 'otomatis' && (isNaN(parseFloat(n.lat)) || isNaN(parseFloat(n.lng)) || Math.abs(parseFloat(n.lat)) > 90 || Math.abs(parseFloat(n.lng)) > 180)) return MDP.toast('Koordinat tidak valid.', true);
       if (n.mode === 'manual' && !K.every(k => n.manual[k])) return MDP.toast('Isi keenam jam salat dulu.', true);
@@ -89,8 +94,10 @@
   };
 
   MDP.pages.pengumuman = view => {
-    view.innerHTML = '<div class="card"><h3>Pengumuman <span class="demo-badge">DEMO</span></h3><div id="tb"></div></div>';
+    const tc = Object.assign({kecepatan:'Sedang'}, MDP.storage.get('tv_cfg', {}));
+    view.innerHTML = `<div class="card"><h3>Teks berjalan di layar TV</h3><p class="note" style="margin-bottom:8px">Pengumuman berjalan di bagian bawah layar TV. Yang Penting tampil lebih dulu, dan yang sudah lewat tanggal Tampil sampai otomatis hilang.</p><label class="fld"><span>Kecepatan</span><select id="tvk"><option>Lambat</option><option>Sedang</option><option>Cepat</option></select></label></div><div class="card" style="margin-top:14px"><h3>Pengumuman <span class="demo-badge">DEMO</span></h3><div id="tb"></div></div>`;
+    view.querySelector('#tvk').value = tc.kecepatan; view.querySelector('#tvk').onchange = e => { MDP.storage.set('tv_cfg', {kecepatan:e.target.value}); MDP.toast('Kecepatan teks berjalan disimpan.'); };
     MDP.ui.crud({el: view.querySelector('#tb'), key:'pengumuman', noun:'pengumuman', filter:{name:'tingkat',label:'tingkat',options:['Biasa','Penting']}, sort:(a,b) => String(b.tanggal).localeCompare(String(a.tanggal)),
-      fields:[{name:'judul',label:'Judul',required:true},{name:'isi',label:'Isi pengumuman',type:'textarea'},{name:'tanggal',label:'Tanggal',type:'date',required:true,def:today},{name:'tingkat',label:'Tingkat',type:'select',options:['Biasa','Penting'],fmt:v => `<span class="tag" style="${v === 'Penting' ? 'background:#F6EBC4' : ''}">${esc(v)}</span>`}]});
+      fields:[{name:'judul',label:'Judul',required:true},{name:'isi',label:'Isi pengumuman',type:'textarea'},{name:'tanggal',label:'Tanggal',type:'date',required:true,def:today},{name:'berakhir',label:'Tampil sampai (boleh kosong)',type:'date'},{name:'tingkat',label:'Tingkat',type:'select',options:['Biasa','Penting'],fmt:v => `<span class="tag" style="${v === 'Penting' ? 'background:#F6EBC4' : ''}">${esc(v)}</span>`}]});
   };
 })();

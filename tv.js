@@ -13,9 +13,10 @@
     today = MDP.jadwalHariIni(cfg, ymd(now)); tomorrow = MDP.jadwalHariIni(cfg, ymd(tm));
     const p = MDP.getProfil(); $('#name').textContent = p.nama; $('#addr').textContent = p.alamat;
     $('#src').textContent = today ? (cfg.mode === 'manual' ? 'Jadwal diisi manual oleh pengurus.' : 'Jadwal hasil perhitungan (perkiraan).') + ' DEMO.' : 'Atur jadwal di aplikasi: menu Jadwal salat.';
-    const info = MDP.storage.get('pengumuman', []).slice().sort((a,b) => String(b.tanggal).localeCompare(String(a.tanggal))).slice(0, 10);
-    const run = $('#run'), txt = info.length ? info.map(x => x.judul + (x.isi ? ': ' + x.isi : '')).join('   •   ') : 'Belum ada pengumuman.';
-    if (run.textContent !== txt) { run.textContent = txt; run.style.animationDuration = Math.max(25, txt.length / 5) + 's'; }
+    const tc = Object.assign({kecepatan:'Sedang'}, MDP.storage.get('tv_cfg', {})), hari = ymd(now);
+    const info = MDP.storage.get('pengumuman', []).filter(x => !x.berakhir || x.berakhir >= hari).sort((a,b) => (a.tingkat === 'Penting' ? 0 : 1) - (b.tingkat === 'Penting' ? 0 : 1) || String(b.tanggal).localeCompare(String(a.tanggal))).slice(0, 10);
+    const run = $('#run'), txt = info.length ? info.map(x => x.judul + (x.isi ? ': ' + x.isi : '')).join('   •   ') : 'Belum ada pengumuman.', key = txt + '|' + tc.kecepatan;
+    if (run.dataset.k !== key) { run.dataset.k = key; run.textContent = txt; const sp = {Lambat:[45, .3], Sedang:[28, .2], Cepat:[14, .12]}[tc.kecepatan] || [28, .2]; run.style.animationDuration = (sp[0] + txt.length * sp[1]) + 's'; }
     const t0 = ymd(now), ev = MDP.storage.get('kegiatan', []).filter(x => x.tanggal >= t0).sort((a,b) => (a.tanggal + (a.jam||'')).localeCompare(b.tanggal + (b.jam||''))).slice(0, 4);
     $('#kj').innerHTML = ev.length ? ev.map(x => `<div class="kc"><b>${esc(x.judul)}</b><small>${esc(x.jenis)} · ${esc(x.tanggal)} ${esc(x.jam || '')}${x.pemateri ? ' · ' + esc(x.pemateri) : ''}</small></div>`).join('') : '<div class="kc">Belum ada jadwal kegiatan.</div>';
   }

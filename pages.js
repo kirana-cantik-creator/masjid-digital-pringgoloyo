@@ -24,12 +24,26 @@ MDP.pages = {
     MDP.ui.crud({el: view.querySelector('#dd'), key:'doa', noun:'doa', fields:[{name:'judul',label:'Judul doa',required:true},{name:'arab',label:'Teks Arab',type:'textarea',dir:'rtl'},{name:'arti',label:'Arti',type:'textarea'},{name:'sumber',label:'Sumber'}]});
   },
   pengaturan(view){
-    view.innerHTML = `<div class="card"><h3>Data demo</h3><p style="margin-bottom:12px">Data disimpan di peramban ini (LocalStorage). Agar ada salinan di GitHub dan bisa dipakai di HP lain, atur kartu Simpan ke GitHub di bawah. Prototipe ini belum untuk data asli.</p><div class="row"><button class="btn" id="ex">Ekspor data demo (JSON)</button><button class="btn danger" id="rs">Hapus semua data demo</button></div></div>`;
+    view.innerHTML = `<div class="card"><h3>Data demo</h3><p style="margin-bottom:12px">Data disimpan di peramban ini (LocalStorage). Agar ada salinan di GitHub dan bisa dipakai di HP lain, atur kartu Simpan ke GitHub di bawah. Prototipe ini belum untuk data asli.</p><div class="row"><button class="btn" id="ex">Ekspor cadangan (JSON)</button><button class="btn danger" id="rs">Hapus semua data demo</button></div></div><div class="card" style="margin-top:14px"><h3>Pulihkan dari cadangan</h3><p class="note" style="margin-bottom:10px">Memulihkan jenis data yang ada di file, dan mengganti data jenis itu di HP ini. Token GitHub tidak termasuk. Jika sinkron GitHub aktif, setiap penyimpanan ke repository data juga tercatat di riwayat commit sebagai cadangan otomatis.</p><label class="fld"><span>Pilih file cadangan (.json, maksimal 3 MB)</span><input type="file" id="im" accept="application/json,.json"></label></div>`;
     const keys = () => Object.keys(localStorage).filter(k => k.startsWith('mdp:' + MDP.masjidId + ':'));
     view.querySelector('#ex').onclick = () => {
       const out = {}; keys().forEach(k => out[k.split(':').slice(2).join(':')] = JSON.parse(localStorage.getItem(k)));
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], {type:'application/json'}));
-      a.download = 'data-demo-masjid.json'; a.click(); MDP.toast('Data diekspor.');
+      a.download = 'cadangan-masjid-' + new Date().toISOString().slice(0,10) + '.json'; a.click(); MDP.toast('Data diekspor.');
+    };
+    const LIST = ['kas','kategori_kas','jamaah','pengurus','kegiatan','petugas','pengumuman','doa','inventaris','donasi','muzaki','mustahik','kurban_hewan','kurban_pekurban','kurban_daging'], OBJ = ['profil','jadwal_cfg','tv_cfg'];
+    view.querySelector('#im').onchange = e => {
+      const f = e.target.files[0]; if (!f) return; const reset = () => { e.target.value = ''; };
+      if (f.size > 3*1024*1024) { reset(); return MDP.toast('File terlalu besar (maksimal 3 MB).', true); }
+      const rd = new FileReader(); rd.onload = () => {
+        let o; try { o = JSON.parse(rd.result); } catch (x) { reset(); return MDP.toast('File bukan JSON yang valid.', true); }
+        if (o && o.data && typeof o.data === 'object' && !Array.isArray(o.data)) o = o.data;
+        if (!o || typeof o !== 'object' || Array.isArray(o)) { reset(); return MDP.toast('Format file tidak dikenali.', true); }
+        const ok = Object.keys(o).filter(k => (LIST.includes(k) && Array.isArray(o[k])) || (OBJ.includes(k) && o[k] && typeof o[k] === 'object' && !Array.isArray(o[k])));
+        if (!ok.length) { reset(); return MDP.toast('Tidak ada data yang dikenali di file ini.', true); }
+        MDP.ui.confirm('Pulihkan ' + ok.length + ' jenis data dari file? Data jenis yang sama di HP ini akan diganti.', () => { ok.forEach(k => MDP.storage.set(k, o[k])); reset(); MDP.toast(ok.length + ' jenis data dipulihkan.'); }, 'Ya, pulihkan');
+      };
+      rd.readAsText(f);
     };
     view.querySelector('#rs').onclick = () => MDP.ui.confirm('Hapus seluruh data demo di peramban ini?' + (MDP.sync && MDP.sync.ready() ? ' Data di GitHub tidak ikut terhapus.' : ''), () => { keys().forEach(k => localStorage.removeItem(k)); if (MDP.sync) MDP.sync.resetState(); MDP.toast('Semua data demo dihapus.'); }, 'Ya, hapus semua');
   }
