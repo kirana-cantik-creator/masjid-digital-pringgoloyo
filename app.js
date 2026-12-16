@@ -28,13 +28,17 @@
     $('#toasts').appendChild(t); setTimeout(() => t.remove(), 3500);
   };
 
-  nav.innerHTML = ROUTES.map(r => `<a href="#/${r.id}" data-id="${r.id}"><span class="ico">${r.ico}</span>${r.label}</a>`).join('');
+  const PUBLIC = ['beranda','profil','jadwal','kegiatan','pengumuman','pengurus','quran','tv'], JM = MDP.mode !== 'pengurus';
+  const MENU = JM ? ROUTES.filter(r => PUBLIC.includes(r.id)) : ROUTES;
+  nav.innerHTML = MENU.map(r => `<a href="#/${r.id}" data-id="${r.id}"><span class="ico">${r.ico}</span>${r.label}</a>`).join('');
 
   function toggleMenu(open){
     sidebar.classList.toggle('open', open); scrim.classList.toggle('show', open);
   }
   $('#menuBtn').onclick = () => toggleMenu(!sidebar.classList.contains('open'));
   scrim.onclick = () => toggleMenu(false);
+  const mb = $('#modeBtn'); mb.textContent = JM ? 'Masuk sebagai pengurus' : 'Keluar dari mode pengurus';
+  mb.onclick = () => { if (JM) { MDP.setMode('pengurus'); location.hash = '#/pengaturan'; location.reload(); } else MDP.ui.confirm('Keluar dari mode pengurus di HP ini? Data dan token tetap tersimpan, tetapi menu pengurus disembunyikan.', () => { MDP.setMode('jamaah'); location.hash = '#/beranda'; location.reload(); }, 'Ya, keluar'); };
 
   let clockTimer = null;
   function beranda(){
@@ -44,26 +48,30 @@
     const jamaah = MDP.storage.get('jamaah', []).length;
     const kegiatan = MDP.storage.get('kegiatan', []).length;
     const info = MDP.storage.get('pengumuman', []).length;
+    const esc = MDP.esc, hari = new Date(Date.now() - new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+    const pengs = MDP.storage.get('pengumuman', []).filter(x => !x.berakhir || x.berakhir >= hari).sort((a,b) => (a.tingkat === 'Penting' ? 0 : 1) - (b.tingkat === 'Penting' ? 0 : 1) || String(b.tanggal).localeCompare(String(a.tanggal))).slice(0,3);
+    const kegs = MDP.storage.get('kegiatan', []).filter(x => x.tanggal >= hari).sort((a,b) => String(a.tanggal).localeCompare(String(b.tanggal))).slice(0,4), upd = MDP.storage.get('publik_meta', {}).diperbarui;
+    const extra = JM ? `<div class="grid two"><div class="card"><h3>Pengumuman</h3>${pengs.length ? '<ul class="list">' + pengs.map(x => `<li><span><b>${esc(x.judul)}</b><br><small>${esc(x.isi || '')}</small></span></li>`).join('') + '</ul>' : '<div class="empty">Belum ada pengumuman.</div>'}</div><div class="card"><h3>Kegiatan mendatang</h3>${kegs.length ? '<ul class="list">' + kegs.map(x => `<li><span><b>${esc(x.judul)}</b><br><small>${esc(x.jenis)} · ${esc(x.tanggal)} ${esc(x.jam || '')}</small></span></li>`).join('') + '</ul>' : '<div class="empty">Belum ada kegiatan mendatang.</div>'}</div></div><p class="note" style="margin-top:12px">${upd ? 'Data umum diperbarui: ' + esc(new Date(upd).toLocaleString('id-ID')) : 'Data umum belum tersedia. Pengurus perlu menerbitkannya dari menu Pengaturan.'}</p>` : '';
     const stat = (ico, label, value, note) => `<div class="card stat"><div class="label"><span>${ico}</span>${label}</div><div class="value">${value}</div><div class="note">${note}</div></div>`;
     view.innerHTML = `
       <section class="hero">
         <div><h2>Assalamualaikum</h2><p>${MDP.esc(MDP.getProfil().nama)}<br>${MDP.esc(MDP.getProfil().alamat)}<br>${MDP.mapLink()}</p></div>
         <div class="clock"><div class="time" id="clk">--:--:--</div><div class="date" id="dt"></div></div>
       </section>
-      <div class="grid cards">
-        ${stat('💰','Saldo kas (demo)', rupiah(masuk-keluar), 'Dihitung otomatis dari kas')}
-        ${stat('⬇️','Kas masuk (demo)', rupiah(masuk), kas.filter(k => k.jenis === 'masuk').length + ' transaksi tercatat')}
-        ${stat('⬆️','Kas keluar (demo)', rupiah(keluar), kas.filter(k => k.jenis === 'keluar').length + ' transaksi tercatat')}
+      ${JM ? '' : `<div class="grid cards">
+        ${stat('💰','Saldo kas<span class="demo-note"> (demo)</span>', rupiah(masuk-keluar), 'Dihitung otomatis dari kas')}
+        ${stat('⬇️','Kas masuk<span class="demo-note"> (demo)</span>', rupiah(masuk), kas.filter(k => k.jenis === 'masuk').length + ' transaksi tercatat')}
+        ${stat('⬆️','Kas keluar<span class="demo-note"> (demo)</span>', rupiah(keluar), kas.filter(k => k.jenis === 'keluar').length + ' transaksi tercatat')}
         ${stat('👥','Jamaah terdata', jamaah, 'Hanya terlihat pengelola')}
         ${stat('📅','Kegiatan', kegiatan, kegiatan ? 'Kegiatan tercatat' : 'Belum ada kegiatan')}
         ${stat('📢','Pengumuman', info, info ? 'Pengumuman tercatat' : 'Belum ada pengumuman')}
-      </div>
+      </div>`}
       <div class="grid two">
         <div class="card"><h3>Jadwal salat</h3>
           ${MDP.jadwalCard()}</div>
         <div class="card"><h3>Akses cepat</h3>
-          <div class="quick">${ROUTES.slice(1,9).map(r => `<a href="#/${r.id}"><span class="ico">${r.ico}</span>${r.label}</a>`).join('')}</div></div>
-      </div>`;
+          <div class="quick">${MENU.slice(1,9).map(r => `<a href="#/${r.id}"><span class="ico">${r.ico}</span>${r.label}</a>`).join('')}</div></div>
+      </div>${extra}`;
     const tick = () => {
       const d = new Date(), c = $('#clk'); if (!c) return;
       c.textContent = d.toLocaleTimeString('id-ID',{hour12:false}).replace(/\./g,':');
@@ -82,7 +90,8 @@
 
   function route(){
     const id = (location.hash.replace('#/','') || 'beranda');
-    const r = ROUTES.find(x => x.id === id) || ROUTES[0];
+    const r = MENU.find(x => x.id === id) || MENU[0];
+    if (r.id !== id && location.hash !== '#/' + r.id) { location.replace('#/' + r.id); return; }
     clearInterval(clockTimer);
     nav.querySelectorAll('a').forEach(a => { const on = a.dataset.id === r.id; a.classList.toggle('active', on); on ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current'); });
     $('#pageTitle').textContent = r.label; document.title = r.label + ' · Masjid Digital Pringgoloyo';

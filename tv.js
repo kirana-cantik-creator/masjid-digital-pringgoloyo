@@ -12,7 +12,7 @@
     cfg = Object.assign({iqamah:{}}, MDP.storage.get('jadwal_cfg', {}));
     today = MDP.jadwalHariIni(cfg, ymd(now)); tomorrow = MDP.jadwalHariIni(cfg, ymd(tm));
     const p = MDP.getProfil(); $('#name').textContent = p.nama; $('#addr').textContent = p.alamat;
-    $('#src').textContent = today ? (cfg.mode === 'manual' ? 'Jadwal diisi manual oleh pengurus.' : 'Jadwal hasil perhitungan (perkiraan).') + ' DEMO.' : 'Atur jadwal di aplikasi: menu Jadwal salat.';
+    $('#src').textContent = today ? (cfg.mode === 'manual' ? 'Jadwal diisi manual oleh pengurus.' : 'Jadwal hasil perhitungan (perkiraan).') + (MDP.demo ? ' DEMO.' : '') : 'Atur jadwal di aplikasi: menu Jadwal salat.';
     const tc = Object.assign({kecepatan:'Sedang'}, MDP.storage.get('tv_cfg', {})), hari = ymd(now);
     const info = MDP.storage.get('pengumuman', []).filter(x => !x.berakhir || x.berakhir >= hari).sort((a,b) => (a.tingkat === 'Penting' ? 0 : 1) - (b.tingkat === 'Penting' ? 0 : 1) || String(b.tanggal).localeCompare(String(a.tanggal))).slice(0, 10);
     const run = $('#run'), txt = info.length ? info.map(x => x.judul + (x.isi ? ': ' + x.isi : '')).join('   •   ') : 'Belum ada pengumuman.', key = txt + '|' + tc.kecepatan;
@@ -45,5 +45,6 @@
   window.addEventListener('storage', load);
   if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {});
   load(); tick(); setInterval(tick, 1000); setInterval(load, 30000);
-  if (MDP.sync && MDP.sync.ready()) { window.addEventListener('mdp-synced', () => { load(); tick(); }); MDP.sync.pull({silent:true}); setInterval(() => MDP.sync.pull({silent:true}), 60000); }
+  window.addEventListener('mdp-synced', () => { load(); tick(); });
+  if (MDP.sync && MDP.sync.ready()) { MDP.sync.pull({silent:true}); setInterval(() => MDP.sync.pull({silent:true}), 60000); }
 })();

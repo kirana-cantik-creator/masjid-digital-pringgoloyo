@@ -2,7 +2,7 @@
 (function(){
   const esc = MDP.esc, rp = n => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
   const today = () => new Date(Date.now() - new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
-  const stat = (l, v, n) => `<div class="card stat"><div class="label">${l}</div><div class="value">${v}</div><div class="note">${n || 'DATA DEMO'}</div></div>`;
+  const stat = (l, v, n) => `<div class="card stat"><div class="label">${l}</div><div class="value">${v}</div><div class="note">${n || '<span class="demo-note">DATA DEMO</span>'}</div></div>`;
   const short = n => n >= 1e6 ? (n/1e6).toFixed(1).replace('.',',') + ' jt' : n >= 1e3 ? Math.round(n/1e3) + ' rb' : String(n);
   const sum = (a, f) => a.reduce((s,x) => s + Number(x[f] || 0), 0);
   const card = (t, id, extra) => `<div class="card" style="margin-top:14px"><h3>${t} <span class="demo-badge">DEMO</span></h3>${extra || ''}<div id="${id}"></div></div>`;
@@ -10,7 +10,7 @@
 
   MDP.pages.donasi = view => {
     const J = ['Infak','Sedekah','Donasi pembangunan'];
-    view.innerHTML = `<div class="note-box"><b>DATA DEMO.</b> Pencatatan ini hanya contoh. Belum terhubung ke bank atau kas. Pindahkan ke menu Keuangan secara manual bila perlu.</div><div class="grid cards" id="st"></div><div class="card" style="margin-top:14px"><h3>Total per jenis</h3><div id="ch"></div></div>${card('Catatan infak dan donasi', 'tb')}`;
+    view.innerHTML = `<div class="note-box demo-note"><b>DATA DEMO.</b> Pencatatan ini hanya contoh.</div><div class="note-box">Catatan donasi belum terhubung ke bank dan belum otomatis masuk ke kas. Pindahkan ke menu Keuangan secara manual bila perlu.</div><div class="grid cards" id="st"></div><div class="card" style="margin-top:14px"><h3>Total per jenis</h3><div id="ch"></div></div>${card('Catatan infak dan donasi', 'tb')}`;
     MDP.ui.crud({el: view.querySelector('#tb'), key:'donasi', noun:'donasi', filter:{name:'jenis',label:'jenis',options:J}, sort:(a,b) => String(b.tanggal).localeCompare(String(a.tanggal)),
       fields:[{name:'tanggal',label:'Tanggal',type:'date',required:true,def:today},{name:'jenis',label:'Jenis',type:'select',options:J},{name:'donatur',label:'Nama donatur (boleh Hamba Allah)'},{name:'jumlah',label:'Jumlah (Rp)',type:'number',required:true,fmt:rp},{name:'metode',label:'Cara',type:'select',options:['Tunai','Transfer','Kotak infak']},{name:'catatan',label:'Catatan'}],
       onChange: all => {
@@ -44,7 +44,7 @@
 
   MDP.pages.zakat = view => {
     const ZJ = ['Zakat fitrah','Zakat mal','Zakat profesi'], AS = ['Fakir','Miskin','Amil','Muallaf','Riqab','Gharimin','Fisabilillah','Ibnu sabil'];
-    view.innerHTML = `<div class="note-box"><b>DATA DEMO.</b> Besaran zakat dan nisab tidak diisi otomatis karena berubah tiap tahun. Ikuti ketetapan Baznas atau Kemenag setempat.</div><div class="grid cards" id="st"></div>${card('Muzaki (pemberi zakat)', 'mz')}${card('Mustahik (penerima zakat)', 'ms', '<p class="note" style="margin-bottom:8px">Isi wilayah secukupnya (RT atau dusun). Jangan menulis alamat lengkap atau nomor identitas.</p>')}`;
+    view.innerHTML = `<div class="note-box demo-note"><b>DATA DEMO.</b></div><div class="note-box">Besaran zakat dan nisab tidak diisi otomatis karena berubah tiap tahun. Ikuti ketetapan Baznas atau Kemenag setempat.</div><div class="grid cards" id="st"></div>${card('Muzaki (pemberi zakat)', 'mz')}${card('Mustahik (penerima zakat)', 'ms', '<p class="note" style="margin-bottom:8px">Isi wilayah secukupnya (RT atau dusun). Jangan menulis alamat lengkap atau nomor identitas.</p>')}`;
     let mz = [], ms = [];
     const upd = () => view.querySelector('#st').innerHTML = stat('Zakat uang diterima', rp(sum(mz.filter(x => x.bentuk === 'Uang'), 'jumlah'))) + stat('Beras diterima', sum(mz.filter(x => x.bentuk === 'Beras'), 'jumlah') + ' kg') + stat('Jumlah muzaki', mz.length) + stat('Jumlah mustahik', ms.length) + stat('Sudah disalurkan', ms.filter(x => x.status === 'Sudah disalurkan').length + ' dari ' + ms.length);
     MDP.ui.crud({el: view.querySelector('#mz'), key:'muzaki', noun:'muzaki', filter:{name:'jenis',label:'jenis',options:ZJ}, sort:(a,b) => String(b.tanggal).localeCompare(String(a.tanggal)),
@@ -57,7 +57,7 @@
 
   MDP.pages.kurban = view => {
     const HW = ['Sapi','Kambing','Domba'], KL = ['Pekurban','Warga sekitar','Fakir miskin','Panitia'];
-    view.innerHTML = `<div class="note-box"><b>DATA DEMO.</b> Isian di bawah untuk uji coba. Satu sapi dapat dipakai bersama sampai tujuh orang.</div><div class="grid cards" id="st"></div>${card('Pendataan hewan kurban', 'hw')}${card('Pekurban', 'pk')}${card('Pembagian daging', 'dg')}`;
+    view.innerHTML = `<div class="note-box demo-note"><b>DATA DEMO.</b> Isian di bawah untuk uji coba.</div><div class="note-box">Satu sapi dapat dipakai bersama sampai tujuh orang.</div><div class="grid cards" id="st"></div>${card('Pendataan hewan kurban', 'hw')}${card('Pekurban', 'pk')}${card('Pembagian daging', 'dg')}`;
     let hw = [], pk = [], dg = [];
     const upd = () => view.querySelector('#st').innerHTML = stat('Hewan terdata', hw.length) + stat('Sudah disembelih', hw.filter(x => x.status === 'Sudah disembelih').length) + stat('Pekurban', pk.length) + stat('Daging dibagikan', sum(dg.filter(x => x.status === 'Sudah diterima'), 'berat') + ' kg', 'dari total rencana ' + sum(dg, 'berat') + ' kg');
     MDP.ui.crud({el: view.querySelector('#hw'), key:'kurban_hewan', noun:'hewan', filter:{name:'jenis',label:'jenis',options:HW},

@@ -3,9 +3,10 @@
   const esc = MDP.esc, PFX = 'mdp:' + MDP.masjidId + ':', CK = 'mdp:sync:cfg', SK = 'mdp:sync:state';
   const rd = (k, f) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : f; } catch (e) { return f; } };
   const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
-  const cfg = () => Object.assign({owner:'', repo:'', branch:'main', path:'data/' + MDP.masjidId + '.json', token:'', auto:true}, rd(CK, {}));
-  const state = p => { const s = Object.assign({sha:null, dirty:false, last:0}, rd(SK, {})); if (p) { Object.assign(s, p); wr(SK, s); } return s; };
-  const ready = () => { const c = cfg(); return !!(c.owner && c.repo && c.token); };
+  const cfg = () => Object.assign({owner:'', repo:'', branch:'main', path:'data/' + MDP.masjidId + '.json', token:'', auto:true, pub:false, pubRepo:'masjid-pringgoloyo-publik'}, rd(CK, {}));
+  const state = p => { const s = Object.assign({sha:null, dirty:false, last:0, pubHash:null}, rd(SK, {})); if (p) { Object.assign(s, p); wr(SK, s); } return s; };
+  const JAMAAH = MDP.mode !== 'pengurus';
+  const ready = () => { if (JAMAAH) return false; const c = cfg(); return !!(c.owner && c.repo && c.token); };
   const enc = s => { let x = ''; new TextEncoder().encode(s).forEach(c => x += String.fromCharCode(c)); return btoa(x); };
   const dec = b => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g, '')), c => c.charCodeAt(0)));
   const H = () => ({Authorization:'Bearer ' + cfg().token, Accept:'application/vnd.github+json', 'X-GitHub-Api-Version':'2022-11-28'});
@@ -16,7 +17,7 @@
   const NET = {ok:false, net:true, msg:'Tidak ada koneksi internet.'};
   let busy = false, again = false, timer = null, ver = 0;
 
-  const LBL = {none:['Hanya di HP ini',''], ok:['Tersinkron','ok'], dirty:['Menunggu dikirim','warn'], sync:['Menyinkronkan…','warn'], conflict:['Perlu dicek','bad'], error:['Gagal sinkron','bad']};
+  const LBL = {none:['Hanya di HP ini',''], ok:['Tersinkron','ok'], dirty:['Menunggu dikirim','warn'], sync:['Menyinkronkan…','warn'], conflict:['Perlu dicek','bad'], error:['Gagal sinkron','bad'], jamaah:['Mode jamaah','']};
   function setStatus(s, msg){
     const el = document.getElementById('syncChip'); if (!el) return; const l = LBL[s];
     el.innerHTML = '<span aria-hidden="true">☁</span><span class="lbl"> ' + l[0] + '</span>'; el.className = 'sync-chip ' + l[1]; el.title = msg || ''; el.setAttribute('aria-label', 'Status penyimpanan: ' + l[0]);
@@ -41,6 +42,45 @@
   }
   const fail = (s, r) => { setStatus(s, r.msg); return r; };
 
+  /* Data umum: satu file di repository PUBLIK terpisah. Tidak memuat keuangan, data jamaah, nomor HP, alamat pribadi, atau token. */
+  MDP.PUB = {owner:'kirana-cantik-creator', repo:'masjid-pringgoloyo-publik', branch:'main', path:'publik.json'};
+  const PUB_OBJ = ['profil','jadwal_cfg','tv_cfg','app_cfg'], PUB_LIST = ['petugas','kegiatan','pengumuman','doa','pengurus'];
+  const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return String(h); };
+  function publicSnapshot(){
+    const d = {}; PUB_OBJ.concat(['petugas','kegiatan','pengumuman','doa']).forEach(k => { const v = rd(PFX + k, undefined); if (v !== undefined) d[k] = v; });
+    d.pengurus = rd(PFX + 'pengurus', []).filter(x => x.status !== 'Tidak aktif').map(x => ({nama:x.nama, jabatan:x.jabatan, periode:x.periode || ''}));
+    return {versi:1, diperbarui:new Date().toISOString(), data:d};
+  }
+  const pubBase = () => { const c = cfg(); return 'https://api.github.com/repos/' + encodeURIComponent(c.owner) + '/' + encodeURIComponent(c.pubRepo); };
+  async function pubCheck(){
+    if (!cfg().pub) return null; let res; try { res = await fetch(pubBase(), {headers:H(), cache:'no-store'}); } catch (e) { return {ok:false, msg:'Tidak ada koneksi internet.'}; }
+    if (!res.ok) return {ok:false, msg:'Repository publik tidak ditemukan, atau token belum diberi akses ke repository itu.'};
+    const j = await res.json(); return {ok:true, priv:!!j.private, push:!!(j.permissions && j.permissions.push)};
+  }
+  async function publish(o){
+    o = o || {}; const c = cfg(); if (!c.pub || !c.pubRepo) return {ok:false, skipped:true, msg:'Penerbitan data umum belum diaktifkan.'};
+    const snap = publicSnapshot(), h = hash(JSON.stringify(snap.data));
+    if (!o.force && state().pubHash === h) return {ok:true, same:true};
+    const url = pubBase() + '/contents/' + MDP.PUB.path; let res;
+    try { res = await fetch(url + '?ref=' + MDP.PUB.branch + '&_=' + Date.now(), {headers:H(), cache:'no-store'}); } catch (e) { return NET; }
+    let sha; if (res.status === 200) sha = (await res.json()).sha; else if (res.status !== 404) return {ok:false, msg:errMsg(res.status)};
+    const body = {message:'Terbitkan data umum ' + new Date().toISOString(), content:enc(JSON.stringify(snap, null, 1)), branch:MDP.PUB.branch}; if (sha) body.sha = sha;
+    try { res = await fetch(url, {method:'PUT', headers:Object.assign({'Content-Type':'application/json'}, H()), body:JSON.stringify(body)}); } catch (e) { return NET; }
+    if (!res.ok) return {ok:false, msg: res.status === 404 ? 'Repository publik tidak ditemukan, atau token belum diberi akses ke repository itu.' : errMsg(res.status)};
+    state({pubHash:h}); return {ok:true, msg:'Data umum diterbitkan.'};
+  }
+  async function loadPublik(){
+    const P = MDP.PUB; let res;
+    try { res = await fetch('https://raw.githubusercontent.com/' + P.owner + '/' + P.repo + '/' + P.branch + '/' + P.path + '?t=' + Math.floor(Date.now()/60000), {cache:'no-store'}); } catch (e) { return {ok:false, net:true}; }
+    if (!res.ok) return {ok:false, missing:res.status === 404};
+    let j; try { j = await res.json(); } catch (e) { return {ok:false}; }
+    if (!j || j.versi !== 1 || !j.data || typeof j.data !== 'object') return {ok:false};
+    if (rd(PFX + 'publik_meta', {}).diperbarui === j.diperbarui) return {ok:true, same:true};
+    PUB_LIST.forEach(k => { if (Array.isArray(j.data[k])) wr(PFX + k, j.data[k]); else localStorage.removeItem(PFX + k); });
+    PUB_OBJ.forEach(k => { const v = j.data[k]; if (v && typeof v === 'object' && !Array.isArray(v)) wr(PFX + k, v); else localStorage.removeItem(PFX + k); });
+    wr(PFX + 'publik_meta', {diperbarui:j.diperbarui}); if (MDP.applyDemo) MDP.applyDemo(); window.dispatchEvent(new Event('mdp-synced')); return {ok:true};
+  }
+
   async function push(o){
     o = o || {};
     if (!ready()) return {ok:false, msg:'Sinkron GitHub belum diatur.'};
@@ -59,7 +99,8 @@
       if (res.status === 409 || res.status === 422) return fail('conflict', conflict);
       if (!res.ok) return fail('error', {ok:false, msg:errMsg(res.status)});
       const j = await res.json(); state({sha:j.content.sha, dirty: ver !== v0, last:Date.now()}); setStatus(ver !== v0 ? 'dirty' : 'ok');
-      return {ok:true, msg:'Data berhasil dikirim ke GitHub.'};
+      let pm = ''; if (cfg().pub) { const pr = await publish(); if (!pr.ok && !pr.skipped) pm = ' Namun data umum belum terbit: ' + pr.msg; }
+      return {ok:true, warn:!!pm, msg:'Data berhasil dikirim ke GitHub.' + pm};
     } finally { busy = false; if (again) { again = false; schedule(); } }
   }
   async function pull(o){
@@ -78,11 +119,11 @@
   }
   function schedule(){
     if (!ready() || !cfg().auto) return; clearTimeout(timer);
-    timer = setTimeout(async () => { const r = await push(); if (!r.ok && !r.busy && MDP.toast) MDP.toast(r.msg, true); }, 4000);
+    timer = setTimeout(async () => { const r = await push(); if (!r.ok && !r.busy && MDP.toast) MDP.toast(r.msg, true); else if (r.warn && MDP.toast) MDP.toast(r.msg, true); }, 4000);
   }
   function changed(){ if (!ready()) return; ver++; state({dirty:true}); setStatus('dirty'); schedule(); }
 
-  MDP.sync = {ready, cfg, state, push, pull, check, changed, resetState: () => { if (ready()) state({sha:null, dirty:false}); }};
+  MDP.sync = {ready, cfg, state, push, pull, check, changed, publish, loadPublik, resetState: () => { if (ready()) state({sha:null, dirty:false}); }};
 
   /* Kartu pengaturan di menu Pengaturan */
   if (MDP.pages && MDP.pages.pengaturan) {
@@ -95,8 +136,11 @@
         <label class="fld"><span>Token GitHub</span><input name="token" type="password" autocomplete="off" placeholder="${c.token ? 'Tersimpan di HP ini (kosongkan jika tidak diganti)' : 'github_pat_...'}"></label>
         <label class="fld"><span>Cabang (branch)</span><input name="branch" value="${esc(c.branch)}"></label>
         <label class="chk"><input type="checkbox" name="auto"${c.auto ? ' checked' : ''}> Kirim otomatis setelah data berubah</label>
+        <label class="chk"><input type="checkbox" name="pub"${c.pub ? ' checked' : ''}> Terbitkan data umum untuk jamaah dan layar TV</label>
+        <p class="note" style="margin:-4px 0 10px">Hanya berisi jadwal salat, kegiatan, pengumuman, profil, doa, serta nama dan jabatan pengurus. Tidak ada keuangan, data jamaah, nomor HP, alamat pribadi, atau token. Repository ini harus <b>Public</b>, dan token perlu izin Contents: Read and write di repository ini juga.</p>
+        <label class="fld"><span>Nama repository publik</span><input name="pubRepo" autocomplete="off" value="${esc(c.pubRepo)}"></label>
         <div class="row"><button class="btn">Simpan pengaturan</button><button type="button" class="btn ghost" id="gh-test">Uji koneksi</button></div></form>
-        <div class="row" style="margin-top:12px"><button type="button" class="btn gold" id="gh-push">Kirim ke GitHub</button><button type="button" class="btn ghost" id="gh-pull">Ambil dari GitHub</button><button type="button" class="btn danger" id="gh-off">Putuskan di HP ini</button></div>
+        <div class="row" style="margin-top:12px"><button type="button" class="btn gold" id="gh-push">Kirim ke GitHub</button><button type="button" class="btn ghost" id="gh-pull">Ambil dari GitHub</button><button type="button" class="btn ghost" id="gh-pub">Terbitkan data umum sekarang</button><button type="button" class="btn danger" id="gh-off">Putuskan di HP ini</button></div>
         <p class="note" id="gh-st" role="status" aria-live="polite" style="margin-top:10px"></p>`;
       view.appendChild(box);
       const st = box.querySelector('#gh-st'), say = (m, bad) => { st.textContent = m; st.style.color = bad ? '#B42318' : ''; };
@@ -104,16 +148,20 @@
       const form = box.querySelector('#gh');
       form.onsubmit = e => {
         e.preventDefault(); const d = Object.fromEntries(new FormData(form)), o = cfg();
-        const n = {owner:d.owner.trim(), repo:d.repo.trim(), branch:(d.branch || 'main').trim(), path:o.path, token:d.token.trim() || o.token, auto:!!d.auto};
+        const n = {owner:d.owner.trim(), repo:d.repo.trim(), branch:(d.branch || 'main').trim(), path:o.path, token:d.token.trim() || o.token, auto:!!d.auto, pub:!!d.pub, pubRepo:(d.pubRepo || 'masjid-pringgoloyo-publik').trim()};
         if (!n.owner || !n.repo || !n.token) return say('Isi nama akun, nama repository, dan token.', true);
         if (!wr(CK, n)) return say('Gagal menyimpan pengaturan di HP ini.', true);
         if (n.owner !== o.owner || n.repo !== o.repo || n.branch !== o.branch) state({sha:null, dirty:localKeys().length > 0});
         say('Menguji koneksi…'); check().then(r => { show(r); if (r.ok && r.priv) say(st.textContent + ' Langkah berikut: tekan Kirim ke GitHub (jika data ada di HP ini) atau Ambil dari GitHub (jika data sudah ada di GitHub).'); setStatus(state().dirty ? 'dirty' : 'ok'); });
       };
-      box.querySelector('#gh-test').onclick = () => { if (!ready()) return say('Simpan pengaturan dulu.', true); say('Menguji koneksi…'); check().then(show); };
+      box.querySelector('#gh-test').onclick = () => { if (!ready()) return say('Simpan pengaturan dulu.', true); say('Menguji koneksi…'); check().then(async r => { show(r); const pr = await pubCheck(); if (pr) say(st.textContent + ' ' + (!pr.ok ? pr.msg : pr.priv ? 'Peringatan: repository publik ternyata Private, jamaah tidak bisa membacanya.' : !pr.push ? 'Token belum punya izin menulis ke repository publik.' : 'Repository publik siap.'), !pr.ok || pr.priv || !pr.push); }); };
       box.querySelector('#gh-push').onclick = async () => {
         if (!ready()) return say('Simpan pengaturan dulu.', true); say('Mengirim…'); const r = await push(); say(r.msg, !r.ok);
         if (r.conflict) MDP.ui.confirm('Timpa data di GitHub dengan data dari HP ini? Perubahan dari perangkat lain bisa hilang.', async () => { const r2 = await push({force:true}); say(r2.msg, !r2.ok); }, 'Ya, timpa GitHub');
+      };
+      box.querySelector('#gh-pub').onclick = async () => {
+        if (!ready()) return say('Simpan pengaturan dulu.', true); if (!cfg().pub) return say('Centang Terbitkan data umum lalu Simpan pengaturan dulu.', true);
+        say('Menerbitkan…'); const r = await publish({force:true}); say(r.ok ? 'Data umum berhasil diterbitkan. Jamaah akan melihatnya dalam beberapa menit.' : r.msg, !r.ok);
       };
       box.querySelector('#gh-pull').onclick = () => {
         if (!ready()) return say('Simpan pengaturan dulu.', true);
@@ -123,10 +171,15 @@
     };
   }
 
+  if (JAMAAH) {
+    setStatus('jamaah'); loadPublik(); setInterval(loadPublik, 120000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) loadPublik(); });
+  } else {
   setStatus(ready() ? (state().dirty || !state().sha ? 'dirty' : 'ok') : 'none');
   if (ready() && cfg().auto) {
     (state().dirty ? push() : pull({silent:true})).then(r => { if (r && !r.ok && !r.busy) setStatus(r.conflict ? 'conflict' : 'error', r.msg); });
     window.addEventListener('online', () => { if (state().dirty) schedule(); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden && ready() && !state().dirty) pull({silent:true}); });
+  }
   }
 })();

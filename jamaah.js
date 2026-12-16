@@ -9,7 +9,7 @@
 
   MDP.pages.jamaah = view => {
     show = false;
-    view.innerHTML = `<div class="note-box"><b>Data pribadi.</b> Halaman ini khusus pengelola. Nomor HP dan alamat disamarkan secara bawaan dan tidak boleh dipublikasikan. Login pengelola sungguhan baru dibuat di Tahap 9. Isi dengan data contoh selama masa uji.</div>
+    view.innerHTML = `<div class="note-box"><b>Data pribadi.</b> Halaman ini khusus pengurus. Nomor HP dan alamat disamarkan secara bawaan dan tidak boleh dipublikasikan. Data jamaah hanya ada di HP ini dan repository data privat, dan tidak pernah masuk ke data umum.<span class="demo-note"> Isi dengan data contoh selama masa uji.</span></div>
       <div class="grid cards" id="st"></div>
       <div class="grid two"><div class="card"><h3>Status keanggotaan</h3><div id="ch"></div></div><div class="card"><h3>Data keluarga</h3><div id="fm"></div></div></div>
       <div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><h3>Daftar jamaah <span class="demo-badge">DEMO</span></h3><button class="btn ghost" id="tg">Tampilkan nomor HP dan alamat</button></div><div id="tb"></div></div>`;

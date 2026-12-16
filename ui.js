@@ -27,17 +27,17 @@
 
   /* o: {el,key,noun,fields,filter:{name,options},onChange} */
   function crud(o){
-    let q = '', fv = '';
+    let q = '', fv = ''; const ro = MDP.mode !== 'pengurus';
     const load = () => MDP.storage.get(o.key, []);
     const save = a => MDP.storage.set(o.key, a) || MDP.toast('Gagal menyimpan. Penyimpanan peramban penuh atau dinonaktifkan.', true);
-    o.el.innerHTML = `<div class="toolbar"><input type="search" class="search" placeholder="Cari ${o.noun}..." aria-label="Cari ${o.noun}">${o.filter ? `<select class="filter" aria-label="Filter"><option value="">Semua ${esc(o.filter.label)}</option>${o.filter.options.map(x => `<option>${esc(x)}</option>`).join('')}</select>` : ''}<button class="btn gold add">+ Tambah ${o.noun}</button></div><div class="tablewrap"></div>`;
+    o.el.innerHTML = `<div class="toolbar"><input type="search" class="search" placeholder="Cari ${o.noun}..." aria-label="Cari ${o.noun}">${o.filter ? `<select class="filter" aria-label="Filter"><option value="">Semua ${esc(o.filter.label)}</option>${o.filter.options.map(x => `<option>${esc(x)}</option>`).join('')}</select>` : ''}${ro ? '' : `<button class="btn gold add">+ Tambah ${o.noun}</button>`}</div><div class="tablewrap"></div>`;
     const wrap = o.el.querySelector('.tablewrap');
     function render(){
       const all = load();
       const rows = all.filter(it => (!fv || it[o.filter.name] === fv) && (!q || o.fields.some(f => String(it[f.name] || '').toLowerCase().includes(q))));
       if (o.sort) rows.sort(o.sort);
-      if (!rows.length) wrap.innerHTML = `<div class="empty">${all.length ? 'Tidak ada data yang cocok dengan pencarian atau filter.' : 'Belum ada ' + o.noun + '. Klik Tambah untuk mencatat data demo pertama.'}</div>`;
-      else wrap.innerHTML = `<table><thead><tr>${o.fields.map(f => `<th>${esc(f.label)}</th>`).join('')}<th>Aksi</th></tr></thead><tbody>${rows.map(it => `<tr>${o.fields.map(f => `<td>${f.fmt ? f.fmt(it[f.name], it) : esc(it[f.name])}</td>`).join('')}<td class="act"><button class="btn sm" data-e="${it.id}">Edit</button> <button class="btn sm danger" data-d="${it.id}">Hapus</button></td></tr>`).join('')}</tbody></table>`;
+      if (!rows.length) wrap.innerHTML = `<div class="empty">${all.length ? 'Tidak ada data yang cocok dengan pencarian atau filter.' : 'Belum ada ' + o.noun + (ro ? '.' : '. Klik Tambah untuk mencatat data pertama.')}</div>`;
+      else wrap.innerHTML = `<table><thead><tr>${o.fields.map(f => `<th>${esc(f.label)}</th>`).join('')}${ro ? '' : '<th>Aksi</th>'}</tr></thead><tbody>${rows.map(it => `<tr>${o.fields.map(f => `<td>${f.fmt ? f.fmt(it[f.name], it) : esc(it[f.name])}</td>`).join('')}${ro ? '' : `<td class="act"><button class="btn sm" data-e="${it.id}">Edit</button> <button class="btn sm danger" data-d="${it.id}">Hapus</button></td>`}</tr>`).join('')}</tbody></table>`;
       o.onChange && o.onChange(all);
     }
     function edit(id){
@@ -47,13 +47,13 @@
         save(all); render(); MDP.toast(cur ? 'Perubahan disimpan.' : 'Data ' + o.noun + ' ditambahkan.');
       });
     }
-    o.el.querySelector('.add').onclick = () => edit();
+    const ad = o.el.querySelector('.add'); if (ad) ad.onclick = () => edit();
     o.el.querySelector('.search').oninput = e => { q = e.target.value.trim().toLowerCase(); render(); };
     const fe = o.el.querySelector('.filter'); if (fe) fe.onchange = e => { fv = e.target.value; render(); };
     wrap.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.e) edit(b.dataset.e);
-      if (b.dataset.d) confirmBox('Hapus data demo ini? Tindakan ini tidak bisa dibatalkan.', () => { save(load().filter(x => x.id != b.dataset.d)); render(); MDP.toast('Data dihapus.'); }, 'Ya, hapus');
+      if (b.dataset.d) confirmBox('Hapus data ini? Tindakan ini tidak bisa dibatalkan.', () => { save(load().filter(x => x.id != b.dataset.d)); render(); MDP.toast('Data dihapus.'); }, 'Ya, hapus');
     });
     render();
     return render;
