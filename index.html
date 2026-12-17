@@ -20,16 +20,20 @@
       <span><strong>Masjid Digital</strong><small>Pringgoloyo</small></span>
     </a>
     <nav id="nav"></nav>
-    <div class="side-foot"><button type="button" class="linkbtn" id="modeBtn"></button></div>
+    <div class="side-foot"><button type="button" class="linkbtn" id="shareBtn">Bagikan aplikasi</button>
+    <button type="button" class="linkbtn" id="modeBtn"></button></div>
   </aside>
   <div class="scrim" id="scrim"></div>
   <div class="main">
+    <div class="stickyhead">
     <header class="topbar">
       <button class="icon-btn menu-btn" id="menuBtn" aria-label="Buka menu">&#9776;</button>
       <h1 id="pageTitle">Beranda</h1>
       <a href="#/pengaturan" id="syncChip" class="sync-chip" title="Status penyimpanan">&#9729;</a>
       <span class="demo-badge" title="Semua data di prototipe ini hanya contoh">DATA DEMO</span>
     </header>
+    <div class="ticker" id="ticker" hidden><span id="tickerTxt"></span></div>
+    </div>
     <main id="view" tabindex="-1"></main>
     <footer class="foot">Masjid Digital Pringgoloyo &middot; Data disimpan di perangkat dan, bila diaktifkan, di repository GitHub privat.</footer>
   </div>
@@ -44,6 +48,7 @@
 <script src="jamaah.js"></script>
 <script src="jadwal.js"></script>
 <script src="donasi.js"></script>
+<script src="konten.js"></script>
 <script src="mode.js"></script>
 <script src="app.js"></script>
 </body>

@@ -13,6 +13,9 @@
     {id:'kurban',label:'Kurban',ico:'🐐',tahap:'Tahap 6'},
     {id:'inventaris',label:'Inventaris',ico:'📦',tahap:'Tahap 2'},
     {id:'pengumuman',label:'Pengumuman',ico:'📢',tahap:'Tahap 5'},
+    {id:'berita',label:'Berita',ico:'📰'},
+    {id:'masjidlain',label:'Masjid sekitar',ico:'📍'},
+    {id:'teks',label:'Teks berjalan situs',ico:'🔔'},
     {id:'quran',label:"Al-Qur'an dan doa",ico:'📖',tahap:'Tahap 2'},
     {id:'tv',label:'Layar TV masjid',ico:'📺',tahap:'Tahap 7'},
     {id:'laporan',label:'Laporan',ico:'📊',tahap:'Tahap 3'},
@@ -28,7 +31,7 @@
     $('#toasts').appendChild(t); setTimeout(() => t.remove(), 3500);
   };
 
-  const PUBLIC = ['beranda','profil','jadwal','kegiatan','pengumuman','pengurus','quran','tv'], JM = MDP.mode !== 'pengurus';
+  const PUBLIC = ['beranda','profil','jadwal','kegiatan','pengumuman','berita','masjidlain','pengurus','quran','tv'], JM = MDP.mode !== 'pengurus';
   const MENU = JM ? ROUTES.filter(r => PUBLIC.includes(r.id)) : ROUTES;
   nav.innerHTML = MENU.map(r => `<a href="#/${r.id}" data-id="${r.id}"><span class="ico">${r.ico}</span>${r.label}</a>`).join('');
 
@@ -37,6 +40,23 @@
   }
   $('#menuBtn').onclick = () => toggleMenu(!sidebar.classList.contains('open'));
   scrim.onclick = () => toggleMenu(false);
+  const todayStr = () => new Date(Date.now() - new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+  MDP.renderTicker = () => {
+    const el = $('#ticker'), t = $('#tickerTxt'), c = Object.assign({aktif:true, kecepatan:'Sedang'}, MDP.storage.get('ticker_cfg', {})), h = todayStr();
+    const items = MDP.storage.get('ticker', []).filter(x => x.teks && (!x.berakhir || x.berakhir >= h));
+    if (!c.aktif || !items.length) { el.hidden = true; return; }
+    const txt = items.map(x => x.teks).join('   •   '), key = txt + '|' + c.kecepatan;
+    if (t.dataset.k !== key) { t.dataset.k = key; t.textContent = txt; const sp = {Lambat:[40, .28], Sedang:[24, .18], Cepat:[12, .1]}[c.kecepatan] || [24, .18]; t.style.animationDuration = (sp[0] + txt.length * sp[1]) + 's'; }
+    el.hidden = false;
+  };
+  MDP.share = () => {
+    const url = location.href.split('#')[0], p = MDP.getProfil(), msg = 'Assalamualaikum. Ini aplikasi ' + p.nama + ': jadwal salat, kegiatan, pengumuman, dan info masjid. Buka: ' + url;
+    MDP.ui.sheet('Bagikan aplikasi', `<p style="margin-bottom:12px">${MDP.esc(msg)}</p><div class="row"><a class="btn" id="sh-w" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Kirim lewat WhatsApp</a>${navigator.share ? '<button type="button" class="btn ghost" id="sh-n">Aplikasi lain</button>' : ''}<button type="button" class="btn ghost" id="sh-c">Salin tautan</button></div>`, w => {
+      const n = w.querySelector('#sh-n'); if (n) n.onclick = () => navigator.share({title:p.nama, text:msg, url}).catch(() => {});
+      w.querySelector('#sh-c').onclick = async () => { try { await navigator.clipboard.writeText(url); MDP.toast('Tautan disalin.'); } catch (e) { const ta = document.createElement('textarea'); ta.value = url; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); MDP.toast('Tautan disalin.'); } catch (x) { MDP.toast('Salin manual: ' + url, true); } ta.remove(); } };
+    });
+  };
+  $('#shareBtn').onclick = () => MDP.share();
   const mb = $('#modeBtn'); mb.textContent = JM ? 'Masuk sebagai pengurus' : 'Keluar dari mode pengurus';
   mb.onclick = () => { if (JM) { MDP.setMode('pengurus'); location.hash = '#/pengaturan'; location.reload(); } else MDP.ui.confirm('Keluar dari mode pengurus di HP ini? Data dan token tetap tersimpan, tetapi menu pengurus disembunyikan.', () => { MDP.setMode('jamaah'); location.hash = '#/beranda'; location.reload(); }, 'Ya, keluar'); };
 
@@ -71,7 +91,8 @@
           ${MDP.jadwalCard()}</div>
         <div class="card"><h3>Akses cepat</h3>
           <div class="quick">${MENU.slice(1,9).map(r => `<a href="#/${r.id}"><span class="ico">${r.ico}</span>${r.label}</a>`).join('')}</div></div>
-      </div>${extra}`;
+      </div>${extra}<div class="card" style="margin-top:14px"><h3>Bagikan aplikasi</h3><p class="note" style="margin-bottom:10px">Kirim tautan aplikasi ke keluarga dan jamaah.</p><button type="button" class="btn gold" id="shareBtn2">Bagikan aplikasi</button></div>`;
+    $('#shareBtn2').onclick = () => MDP.share();
     const tick = () => {
       const d = new Date(), c = $('#clk'); if (!c) return;
       c.textContent = d.toLocaleTimeString('id-ID',{hour12:false}).replace(/\./g,':');
@@ -96,8 +117,8 @@
     nav.querySelectorAll('a').forEach(a => { const on = a.dataset.id === r.id; a.classList.toggle('active', on); on ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current'); });
     $('#pageTitle').textContent = r.label; document.title = r.label + ' · Masjid Digital Pringgoloyo';
     const pg = MDP.pages && MDP.pages[r.id]; r.id === 'beranda' ? beranda() : pg ? pg(view) : placeholder(r);
-    toggleMenu(false); window.scrollTo(0,0); view.focus({preventScroll:true});
+    MDP.renderTicker(); toggleMenu(false); window.scrollTo(0,0); view.focus({preventScroll:true});
   }
   window.addEventListener('hashchange', route); route();
-  window.addEventListener('mdp-synced', () => { if (!document.querySelector('.modal-wrap')) route(); });
+  window.addEventListener('mdp-synced', () => { MDP.renderTicker(); if (!document.querySelector('.modal-wrap')) route(); });
 })();

@@ -31,7 +31,7 @@ MDP.pages = {
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], {type:'application/json'}));
       a.download = 'cadangan-masjid-' + new Date().toISOString().slice(0,10) + '.json'; a.click(); MDP.toast('Data diekspor.');
     };
-    const LIST = ['kas','kategori_kas','jamaah','pengurus','kegiatan','petugas','pengumuman','doa','inventaris','donasi','muzaki','mustahik','kurban_hewan','kurban_pekurban','kurban_daging'], OBJ = ['profil','jadwal_cfg','tv_cfg','app_cfg'];
+    const LIST = ['kas','kategori_kas','jamaah','pengurus','kegiatan','petugas','pengumuman','doa','inventaris','donasi','muzaki','mustahik','kurban_hewan','kurban_pekurban','kurban_daging','ticker','berita','masjid_lain'], OBJ = ['profil','jadwal_cfg','tv_cfg','app_cfg','ticker_cfg'];
     view.querySelector('#im').onchange = e => {
       const f = e.target.files[0]; if (!f) return; const reset = () => { e.target.value = ''; };
       if (f.size > 3*1024*1024) { reset(); return MDP.toast('File terlalu besar (maksimal 3 MB).', true); }

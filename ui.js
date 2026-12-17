@@ -37,6 +37,7 @@
       const rows = all.filter(it => (!fv || it[o.filter.name] === fv) && (!q || o.fields.some(f => String(it[f.name] || '').toLowerCase().includes(q))));
       if (o.sort) rows.sort(o.sort);
       if (!rows.length) wrap.innerHTML = `<div class="empty">${all.length ? 'Tidak ada data yang cocok dengan pencarian atau filter.' : 'Belum ada ' + o.noun + (ro ? '.' : '. Klik Tambah untuk mencatat data pertama.')}</div>`;
+      else if (o.card) wrap.innerHTML = '<div>' + rows.map(it => `<div class="itemcard">${o.card(it)}${ro ? '' : `<div class="row" style="margin-top:8px"><button class="btn sm" data-e="${it.id}">Edit</button> <button class="btn sm danger" data-d="${it.id}">Hapus</button></div>`}</div>`).join('') + '</div>';
       else wrap.innerHTML = `<table><thead><tr>${o.fields.map(f => `<th>${esc(f.label)}</th>`).join('')}${ro ? '' : '<th>Aksi</th>'}</tr></thead><tbody>${rows.map(it => `<tr>${o.fields.map(f => `<td>${f.fmt ? f.fmt(it[f.name], it) : esc(it[f.name])}</td>`).join('')}${ro ? '' : `<td class="act"><button class="btn sm" data-e="${it.id}">Edit</button> <button class="btn sm danger" data-d="${it.id}">Hapus</button></td>`}</tr>`).join('')}</tbody></table>`;
       o.onChange && o.onChange(all);
     }
@@ -58,5 +59,12 @@
     render();
     return render;
   }
-  MDP.ui = {modal, confirm: confirmBox, form, crud};
+  MDP.safeUrl = u => /^https?:\/\//i.test(String(u || '').trim()) ? String(u).trim() : '';
+  function sheet(title, body, bind){
+    const w = document.createElement('div'); w.className = 'modal-wrap';
+    w.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}"><h3>${esc(title)}</h3><div class="modal-body">${body}</div><div class="modal-act"><button type="button" class="btn ghost" data-x>Tutup</button></div></div>`;
+    w.querySelector('[data-x]').onclick = () => w.remove(); w.addEventListener('mousedown', e => { if (e.target === w) w.remove(); });
+    document.body.appendChild(w); if (bind) bind(w);
+  }
+  MDP.ui = {modal, confirm: confirmBox, form, crud, sheet};
 })();

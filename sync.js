@@ -44,11 +44,12 @@
 
   /* Data umum: satu file di repository PUBLIK terpisah. Tidak memuat keuangan, data jamaah, nomor HP, alamat pribadi, atau token. */
   MDP.PUB = {owner:'kirana-cantik-creator', repo:'masjid-pringgoloyo-publik', branch:'main', path:'publik.json'};
-  const PUB_OBJ = ['profil','jadwal_cfg','tv_cfg','app_cfg'], PUB_LIST = ['petugas','kegiatan','pengumuman','doa','pengurus'];
+  const PUB_OBJ = ['profil','jadwal_cfg','tv_cfg','app_cfg','ticker_cfg'], PUB_LIST = ['petugas','kegiatan','pengumuman','doa','pengurus','ticker','berita','masjid_lain'];
   const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return String(h); };
   function publicSnapshot(){
-    const d = {}; PUB_OBJ.concat(['petugas','kegiatan','pengumuman','doa']).forEach(k => { const v = rd(PFX + k, undefined); if (v !== undefined) d[k] = v; });
+    const d = {}; PUB_OBJ.concat(['petugas','kegiatan','pengumuman','doa','ticker','berita','masjid_lain']).forEach(k => { const v = rd(PFX + k, undefined); if (v !== undefined) d[k] = v; });
     d.pengurus = rd(PFX + 'pengurus', []).filter(x => x.status !== 'Tidak aktif').map(x => ({nama:x.nama, jabatan:x.jabatan, periode:x.periode || ''}));
+    if (Array.isArray(d.berita)) d.berita = d.berita.slice().sort((a, b) => String(b.tanggal).localeCompare(String(a.tanggal))).slice(0, 30);
     return {versi:1, diperbarui:new Date().toISOString(), data:d};
   }
   const pubBase = () => { const c = cfg(); return 'https://api.github.com/repos/' + encodeURIComponent(c.owner) + '/' + encodeURIComponent(c.pubRepo); };

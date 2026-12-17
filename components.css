@@ -46,7 +46,7 @@ td.act{white-space:nowrap}
 .modal h3{margin-bottom:14px}
 .modal-act{display:flex;justify-content:flex-end;gap:10px;margin-top:6px}
 @media print{
-  .sidebar,.topbar,.foot,.no-print,.scrim,.toasts{display:none!important}
+  .sidebar,.stickyhead,.topbar,.foot,.no-print,.scrim,.toasts{display:none!important}
   .main{margin:0}body{background:#fff}#view{padding:0;max-width:none}
   .card{border:0;padding:0}
 }
@@ -68,3 +68,10 @@ td.act{white-space:nowrap}
 @media (max-width:600px){.sync-chip .lbl{display:none}}
 .side-foot{margin-top:18px;padding:12px 10px 0;border-top:1px solid rgba(255,255,255,.12)}
 .linkbtn{background:none;border:0;color:var(--gold-soft);text-decoration:underline;font-size:14px;min-height:44px;text-align:left}
+.ticker{overflow:hidden;white-space:nowrap;background:var(--emerald-900);color:var(--gold-soft);border-bottom:2px solid var(--gold);font-size:14px;font-weight:600;padding:7px 0}
+.ticker span{display:inline-block;padding-left:100%;animation:tick 30s linear infinite}.ticker:hover span{animation-play-state:paused}
+@keyframes tick{to{transform:translateX(-100%)}}
+@media (prefers-reduced-motion:reduce){.ticker{white-space:normal;padding:7px 14px}.ticker span{padding-left:0;animation:none!important}}
+.itemcard{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px;background:#fff}
+.itemcard h4{font-family:var(--font-head);font-size:17px;margin:6px 0}.itemcard p{margin-bottom:8px}.itemcard small{color:var(--muted)}
+.side-foot{display:flex;flex-direction:column}
