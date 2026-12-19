@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Masjid Digital Pringgoloyo</title>
+<meta name="theme-color" content="#065F46">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="layout.css">
+<link rel="stylesheet" href="components.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="Menu utama">
+    <a class="brand" href="#/beranda">
+      <span class="brand-mark">&#9770;</span>
+      <span><strong>Masjid Digital</strong><small>Pringgoloyo</small></span>
+    </a>
+    <nav id="nav"></nav>
+    <div class="side-foot"><button type="button" class="linkbtn" id="demoBtn"></button>
+    <button type="button" class="linkbtn" id="shareBtn">Bagikan aplikasi</button>
+    <button type="button" class="linkbtn" id="modeBtn"></button></div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+  <div class="main">
+    <div class="stickyhead">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="Buka menu">&#9776;</button>
+      <h1 id="pageTitle">Beranda</h1>
+      <a href="#/pengaturan" id="syncChip" class="sync-chip" title="Status penyimpanan">&#9729;</a>
+      <span class="demo-badge" title="Semua data di prototipe ini hanya contoh">DATA DEMO</span>
+    </header>
+    <div class="ticker" id="ticker" hidden><span id="tickerTxt"></span></div>
+    </div>
+    <main id="view" tabindex="-1"></main>
+    <footer class="foot">Masjid Digital Pringgoloyo &middot; Data disimpan di perangkat dan, bila diaktifkan, di repository GitHub privat.</footer>
+  </div>
+</div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<script src="storage.js"></script>
+<script src="ui.js"></script>
+<script src="charts.js"></script>
+<script src="pages.js"></script>
+<script src="sync.js"></script>
+<script src="keuangan.js"></script>
+<script src="jamaah.js"></script>
+<script src="jadwal.js"></script>
+<script src="donasi.js"></script>
+<script src="konten.js"></script>
+<script src="mode.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
