@@ -19,5 +19,14 @@ MDP.storage = {
   },
   remove(name){ try { localStorage.removeItem(this.key(name)); if (name !== 'qris_img' && MDP.sync) MDP.sync.changed(); } catch (e) {} }
 };
-MDP.applyDemo = () => { const c = Object.assign({demo:true}, MDP.storage.get('app_cfg', {})); MDP.demo = c.demo !== false; document.documentElement.classList.toggle('nodemo', !MDP.demo); };
+MDP.applyDemo = () => { const c = Object.assign({demo:true}, MDP.storage.get('app_cfg', {})); MDP.demo = c.demo !== false; document.documentElement.classList.toggle('nodemo', !MDP.demo); window.dispatchEvent(new Event('mdp-demo')); };
 MDP.applyDemo();
+/* Tanggal Hijriah (Umm al-Qura, perkiraan). Nama bulan ditulis sendiri karena sebagian HP tidak punya nama bulan Hijriah berbahasa Indonesia. */
+MDP.hijri = (d, off) => {
+  try {
+    const x = new Date(d.getTime() + (Number(off) || 0) * 864e5), p = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', {day:'numeric', month:'numeric', year:'numeric'}).formatToParts(x);
+    const g = t => parseInt((p.find(q => q.type === t) || {}).value, 10), day = g('day'), mo = g('month'), yr = g('year');
+    const N = ['Muharram','Safar','Rabiulawal','Rabiulakhir','Jumadilawal','Jumadilakhir','Rajab','Syakban','Ramadan','Syawal','Zulkaidah','Zulhijah'];
+    return day && yr && mo >= 1 && mo <= 12 ? day + ' ' + N[mo - 1] + ' ' + yr + ' H' : '';
+  } catch (e) { return ''; }
+};

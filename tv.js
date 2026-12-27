@@ -25,7 +25,7 @@
     const now = new Date();
     $('#clock').textContent = pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
     $('#date').textContent = now.toLocaleDateString('id-ID', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
-    try { $('#hijri').textContent = new Intl.DateTimeFormat('id-ID-u-ca-islamic-umalqura', {day:'numeric', month:'long', year:'numeric'}).format(now) + ' (perkiraan)'; } catch (e) {}
+    { const hj = MDP.hijri(now, cfg.hijri); $('#hijri').textContent = hj ? hj + ' (perkiraan)' : ''; }
     if (!today) { $('#rows').innerHTML = '<div class="row">Jadwal belum diatur</div>'; $('#cdl').textContent = 'Jadwal belum diatur'; $('#cd').textContent = '--:--:--'; return; }
     const ev = SALAT.map(k => ({k, t: at(today[k], now), iq: Number(cfg.iqamah[k]) || 0}));
     let phase = ev.find(e => e.iq > 0 && now >= e.t && now < new Date(e.t.getTime() + e.iq*60000)), next = ev.find(e => e.t > now);

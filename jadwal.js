@@ -21,7 +21,7 @@
   }
   MDP.hitungSalat = hitung;
 
-  const cfg = () => Object.assign({mode:'manual', lat:'', lng:'', tz:7, manual:{}, koreksi:{}, iqamah:{subuh:10,zuhur:10,asar:10,magrib:10,isya:10}}, MDP.storage.get('jadwal_cfg', {}));
+  const cfg = () => Object.assign({mode:'manual', lat:'', lng:'', tz:7, manual:{}, koreksi:{}, hijri:0, iqamah:{subuh:10,zuhur:10,asar:10,magrib:10,isya:10}}, MDP.storage.get('jadwal_cfg', {}));
   function kor(t, c){
     const o = {}; K.forEach(k => { const m = Number((c.koreksi || {})[k]) || 0; if (!m || !/^\d\d:\d\d$/.test(t[k])) { o[k] = t[k]; return; } const v = (((+t[k].slice(0,2))*60 + (+t[k].slice(3)) + m) % 1440 + 1440) % 1440; o[k] = pad(Math.floor(v/60)) + ':' + pad(v%60); });
     return o;
@@ -42,7 +42,7 @@
       <div class="card"><h3>Sumber jadwal</h3><form id="cf"><label class="fld"><span>Cara pengisian</span><select name="mode"><option value="manual">Input manual oleh pengurus</option><option value="otomatis">Otomatis dari koordinat masjid</option></select></label>
         <div id="bm" class="grid cards" style="margin:0 0 12px">${K.map(k => `<label class="fld"><span>${N[k]}</span><input type="time" name="m_${k}" value="${esc(c.manual[k] || '')}"></label>`).join('')}</div>
         <div id="bo"><div class="grid cards" style="margin:0 0 12px"><label class="fld"><span>Lintang (contoh -7.87)</span><input name="lat" inputmode="decimal" value="${esc(c.lat)}"></label><label class="fld"><span>Bujur (contoh 111.46)</span><input name="lng" inputmode="decimal" value="${esc(c.lng)}"></label><label class="fld"><span>Zona waktu (WIB = 7)</span><input name="tz" type="number" value="${esc(c.tz)}"></label></div><p class="note" style="margin-bottom:12px">Koordinat diambil dari Google Maps: tekan lama pada titik masjid, lalu salin dua angkanya. Isi sesuai lokasi sebenarnya.</p><h3 style="font-size:16px">Koreksi menit (opsional)</h3><p class="note">Tambah atau kurangi menit agar sama dengan jadwal masjid. Contoh: 2 atau -3. Kosongkan jika tidak perlu.</p><div class="grid cards" style="margin:8px 0 12px">${K.map(k => `<label class="fld"><span>${N[k]}</span><input type="number" step="1" name="k_${k}" value="${esc((c.koreksi || {})[k] || '')}"></label>`).join('')}</div></div>
-        <h3 style="font-size:16px">Jeda azan ke iqamah (menit)</h3><div class="grid cards" style="margin:8px 0 12px">${['subuh','zuhur','asar','magrib','isya'].map(k => `<label class="fld"><span>${N[k]}</span><input type="number" min="0" name="i_${k}" value="${esc(c.iqamah[k])}"></label>`).join('')}</div>
+        <label class="fld"><span>Koreksi tanggal Hijriah (hari, -3 sampai 3)</span><input type="number" step="1" min="-3" max="3" name="hj" value="${esc(c.hijri || 0)}"></label><p class="note" style="margin:-6px 0 12px">Tanggal Hijriah dihitung otomatis dan bisa beda 1 sampai 2 hari dari penetapan Kemenag. Isi 1 atau -1 bila perlu.</p><h3 style="font-size:16px">Jeda azan ke iqamah (menit)</h3><div class="grid cards" style="margin:8px 0 12px">${['subuh','zuhur','asar','magrib','isya'].map(k => `<label class="fld"><span>${N[k]}</span><input type="number" min="0" name="i_${k}" value="${esc(c.iqamah[k])}"></label>`).join('')}</div>
         <button class="btn">Simpan pengaturan</button></form></div>
       <div class="card" style="margin-top:14px"><h3>Jadwal hari ini <span class="demo-badge">DEMO</span></h3><div id="hi"></div></div>
       <div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between;align-items:center"><h3>Jadwal sebulan</h3><input type="month" id="bl" value="${today().slice(0,7)}" aria-label="Pilih bulan"></div><div id="sb" class="tablewrap" style="margin-top:10px"></div></div>
@@ -61,7 +61,7 @@
     }
     f.mode.onchange = sw; view.querySelector('#bl').onchange = draw;
     f.onsubmit = e => {
-      e.preventDefault(); const d = Object.fromEntries(new FormData(f)), n = { mode:d.mode, lat:d.lat, lng:d.lng, tz:d.tz, manual:{}, koreksi:{}, iqamah:{} };
+      e.preventDefault(); const d = Object.fromEntries(new FormData(f)), n = { mode:d.mode, lat:d.lat, lng:d.lng, tz:d.tz, manual:{}, koreksi:{}, hijri:Math.max(-3, Math.min(3, parseInt(d.hj, 10) || 0)), iqamah:{} };
       K.forEach(k => { const v = parseInt(d['k_'+k], 10); n.koreksi[k] = isNaN(v) ? 0 : Math.max(-120, Math.min(120, v)); });
       K.forEach(k => { if (d['m_'+k]) n.manual[k] = d['m_'+k]; }); ['subuh','zuhur','asar','magrib','isya'].forEach(k => n.iqamah[k] = Number(d['i_'+k]) || 0);
       if (n.mode === 'otomatis' && (isNaN(parseFloat(n.lat)) || isNaN(parseFloat(n.lng)) || Math.abs(parseFloat(n.lat)) > 90 || Math.abs(parseFloat(n.lng)) > 180)) return MDP.toast('Koordinat tidak valid.', true);

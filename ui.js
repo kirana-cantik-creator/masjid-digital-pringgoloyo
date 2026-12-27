@@ -19,8 +19,8 @@
     const val = v == null ? (f.def == null ? '' : typeof f.def === 'function' ? f.def() : f.def) : v, req = f.required ? ' required' : '';
     let inp;
     if (f.type === 'select') inp = `<select name="${f.name}">${(typeof f.options === 'function' ? f.options() : f.options).map(o => `<option${o === val ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
-    else if (f.type === 'textarea') inp = `<textarea name="${f.name}" rows="3"${req}${f.dir ? ' dir="'+f.dir+'"' : ''}>${esc(val)}</textarea>`;
-    else inp = `<input name="${f.name}" type="${f.type || 'text'}" value="${esc(val)}"${req}${f.type === 'number' ? ' min="0" step="any"' : ''}>`;
+    else if (f.type === 'textarea') inp = `<textarea name="${f.name}" rows="3"${req}${f.max ? ' maxlength="' + f.max + '"' : ''}${f.dir ? ' dir="'+f.dir+'"' : ''}>${esc(val)}</textarea>`;
+    else inp = `<input name="${f.name}" type="${f.type || 'text'}" value="${esc(val)}"${req}${f.max ? ' maxlength="' + f.max + '"' : ''}${f.type === 'number' ? ' min="0" step="any"' : ''}>`;
     return `<label class="fld"><span>${esc(f.label)}</span>${inp}</label>`;
   }
   const form = (fields, data) => fields.map(f => field(f, data && data[f.name])).join('');
@@ -44,6 +44,7 @@
     function edit(id){
       const all = load(), cur = all.find(x => x.id == id);
       modal((cur ? 'Edit ' : 'Tambah ') + o.noun, form(o.fields, cur), d => {
+        const er = o.validate && o.validate(d); if (er) { MDP.toast(er, true); return false; }
         if (cur) Object.assign(cur, d); else all.push(Object.assign({id: Date.now()}, d));
         save(all); render(); MDP.toast(cur ? 'Perubahan disimpan.' : 'Data ' + o.noun + ' ditambahkan.');
       });

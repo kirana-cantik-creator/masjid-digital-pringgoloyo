@@ -3,6 +3,7 @@
     {id:'beranda',label:'Beranda',ico:'🏠'},
     {id:'profil',label:'Profil masjid',ico:'🕌',tahap:'Tahap 2'},
     {id:'jadwal',label:'Jadwal salat',ico:'🕰️',tahap:'Tahap 5'},
+    {id:'kiblat',label:'Arah kiblat',ico:'🧭'},
     {id:'keuangan',label:'Keuangan masjid',ico:'💰',tahap:'Tahap 3'},
     {id:'jamaah',label:'Data jamaah',ico:'👥',tahap:'Tahap 4'},
     {id:'pengurus',label:'Struktur pengurus',ico:'🧭',tahap:'Tahap 4'},
@@ -14,6 +15,9 @@
     {id:'inventaris',label:'Inventaris',ico:'📦',tahap:'Tahap 2'},
     {id:'pengumuman',label:'Pengumuman',ico:'📢',tahap:'Tahap 5'},
     {id:'berita',label:'Berita',ico:'📰'},
+    {id:'blog',label:'Blog masjid',ico:'✍️'},
+    {id:'video',label:'Video',ico:'🎥'},
+    {id:'fasilitas',label:'Fasilitas masjid',ico:'🏛️'},
     {id:'masjidlain',label:'Masjid sekitar',ico:'📍'},
     {id:'teks',label:'Teks berjalan situs',ico:'🔔'},
     {id:'quran',label:"Al-Qur'an dan doa",ico:'📖',tahap:'Tahap 2'},
@@ -31,7 +35,7 @@
     $('#toasts').appendChild(t); setTimeout(() => t.remove(), 3500);
   };
 
-  const PUBLIC = ['beranda','profil','jadwal','kegiatan','pengumuman','berita','masjidlain','pengurus','quran','tv'], JM = MDP.mode !== 'pengurus';
+  const PUBLIC = ['beranda','profil','jadwal','kiblat','kegiatan','pengumuman','berita','blog','video','fasilitas','masjidlain','pengurus','quran','tv'], JM = MDP.mode !== 'pengurus';
   const MENU = JM ? ROUTES.filter(r => PUBLIC.includes(r.id)) : ROUTES;
   nav.innerHTML = MENU.map(r => `<a href="#/${r.id}" data-id="${r.id}"><span class="ico">${r.ico}</span>${r.label}</a>`).join('');
 
@@ -56,7 +60,18 @@
       w.querySelector('#sh-c').onclick = async () => { try { await navigator.clipboard.writeText(url); MDP.toast('Tautan disalin.'); } catch (e) { const ta = document.createElement('textarea'); ta.value = url; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); MDP.toast('Tautan disalin.'); } catch (x) { MDP.toast('Salin manual: ' + url, true); } ta.remove(); } };
     });
   };
-  $('#shareBtn').onclick = () => MDP.share();
+  $('#shareBtn').onclick = () => { toggleMenu(false); MDP.share(); };
+  const demoBtn = $('#demoBtn'); demoBtn.hidden = JM;
+  const refreshDemoBtn = () => { demoBtn.textContent = MDP.demo !== false ? 'Mode: DEMO (ketuk untuk ganti ke Asli)' : 'Mode: ASLI (ketuk untuk ganti ke Demo)'; };
+  refreshDemoBtn(); window.addEventListener('mdp-demo', refreshDemoBtn);
+  demoBtn.onclick = () => {
+    toggleMenu(false);
+    if (MDP.demo === false) return MDP.ui.confirm('Kembali ke Mode Demo? Label DATA DEMO akan tampil lagi di semua halaman, termasuk untuk jamaah dan layar TV setelah data umum diterbitkan.', () => { MDP.storage.set('app_cfg', {demo:true}); MDP.toast('Mode Demo aktif.'); }, 'Ya, Mode Demo');
+    MDP.ui.sheet('Pindah ke Mode Asli', `<p style="margin-bottom:12px">Label DATA DEMO akan hilang di semua halaman, termasuk untuk jamaah dan layar TV setelah data umum diterbitkan. Data yang sekarang ada di HP ini <b>akan dianggap data asli</b>.</p><div class="row"><button type="button" class="btn" id="md-keep">Mode Asli, data tetap</button><button type="button" class="btn danger" id="md-clear">Hapus semua data dulu, lalu Mode Asli</button></div><p class="note" style="margin-top:10px">Menghapus hanya berlaku di HP ini. Data di GitHub tidak ikut terhapus, dan saat mengirim pertama kali Anda akan diminta memilih menimpa atau mengambil.</p>`, w => {
+      w.querySelector('#md-keep').onclick = () => { MDP.storage.set('app_cfg', {demo:false}); w.remove(); MDP.toast('Mode Asli aktif.'); };
+      w.querySelector('#md-clear').onclick = () => { Object.keys(localStorage).filter(k => k.startsWith('mdp:' + MDP.masjidId + ':')).forEach(k => localStorage.removeItem(k)); if (MDP.sync) MDP.sync.resetState(); MDP.storage.set('app_cfg', {demo:false}); w.remove(); MDP.toast('Data dihapus. Mode Asli aktif.'); route(); };
+    });
+  };
   const mb = $('#modeBtn'); mb.textContent = JM ? 'Masuk sebagai pengurus' : 'Keluar dari mode pengurus';
   mb.onclick = () => { if (JM) { MDP.setMode('pengurus'); location.hash = '#/pengaturan'; location.reload(); } else MDP.ui.confirm('Keluar dari mode pengurus di HP ini? Data dan token tetap tersimpan, tetapi menu pengurus disembunyikan.', () => { MDP.setMode('jamaah'); location.hash = '#/beranda'; location.reload(); }, 'Ya, keluar'); };
 
@@ -68,6 +83,7 @@
     const jamaah = MDP.storage.get('jamaah', []).length;
     const kegiatan = MDP.storage.get('kegiatan', []).length;
     const info = MDP.storage.get('pengumuman', []).length;
+    const bc = Object.assign({salam:'Assalamualaikum', sambutan:''}, MDP.storage.get('beranda_cfg', {}));
     const esc = MDP.esc, hari = new Date(Date.now() - new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
     const pengs = MDP.storage.get('pengumuman', []).filter(x => !x.berakhir || x.berakhir >= hari).sort((a,b) => (a.tingkat === 'Penting' ? 0 : 1) - (b.tingkat === 'Penting' ? 0 : 1) || String(b.tanggal).localeCompare(String(a.tanggal))).slice(0,3);
     const kegs = MDP.storage.get('kegiatan', []).filter(x => x.tanggal >= hari).sort((a,b) => String(a.tanggal).localeCompare(String(b.tanggal))).slice(0,4), upd = MDP.storage.get('publik_meta', {}).diperbarui;
@@ -75,7 +91,7 @@
     const stat = (ico, label, value, note) => `<div class="card stat"><div class="label"><span>${ico}</span>${label}</div><div class="value">${value}</div><div class="note">${note}</div></div>`;
     view.innerHTML = `
       <section class="hero">
-        <div><h2>Assalamualaikum</h2><p>${MDP.esc(MDP.getProfil().nama)}<br>${MDP.esc(MDP.getProfil().alamat)}<br>${MDP.mapLink()}</p></div>
+        <div><h2>${esc(bc.salam)}</h2><p>${MDP.esc(MDP.getProfil().nama)}<br>${MDP.esc(MDP.getProfil().alamat)}<br>${MDP.mapLink()}</p>${bc.sambutan ? `<p style="margin-top:8px">${esc(bc.sambutan)}</p>` : ''}${JM ? '' : '<button type="button" class="btn sm ghost" id="editSalam" style="margin-top:10px">✏️ Ubah sambutan</button>'}</div>
         <div class="clock"><div class="time" id="clk">--:--:--</div><div class="date" id="dt"></div></div>
       </section>
       ${JM ? '' : `<div class="grid cards">
@@ -93,10 +109,11 @@
           <div class="quick">${MENU.slice(1,9).map(r => `<a href="#/${r.id}"><span class="ico">${r.ico}</span>${r.label}</a>`).join('')}</div></div>
       </div>${extra}<div class="card" style="margin-top:14px"><h3>Bagikan aplikasi</h3><p class="note" style="margin-bottom:10px">Kirim tautan aplikasi ke keluarga dan jamaah.</p><button type="button" class="btn gold" id="shareBtn2">Bagikan aplikasi</button></div>`;
     $('#shareBtn2').onclick = () => MDP.share();
+    const es = $('#editSalam'); if (es) es.onclick = () => MDP.ui.modal('Ubah sambutan', MDP.ui.form([{name:'salam', label:'Judul sambutan', max:60}, {name:'sambutan', label:'Kalimat sambutan (boleh kosong)', type:'textarea', max:300}], bc), d => { MDP.storage.set('beranda_cfg', {salam:d.salam.trim() || 'Assalamualaikum', sambutan:d.sambutan.trim()}); MDP.toast('Sambutan disimpan.'); route(); });
     const tick = () => {
       const d = new Date(), c = $('#clk'); if (!c) return;
       c.textContent = d.toLocaleTimeString('id-ID',{hour12:false}).replace(/\./g,':');
-      let h = ''; try { h = new Intl.DateTimeFormat('id-ID-u-ca-islamic-umalqura',{day:'numeric',month:'long',year:'numeric'}).format(d); } catch(e){}
+      const h = MDP.hijri(d, MDP.storage.get('jadwal_cfg', {}).hijri);
       $('#dt').textContent = d.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'}) + (h ? ' · ' + h + ' (perkiraan)' : '');
     };
     tick(); clockTimer = setInterval(tick, 1000);
